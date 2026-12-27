@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Log what AI did in finance work, who checked it, and what they decided.">
+<title>Finance Agent Logbook</title>
+<style>
+:root{--bg:#f4f7f2;--card:#fff;--ink:#17251d;--soft:#55645b;--line:#cfdbd1;--accent:#1d6245;--accentink:#fff;--pick:#e2eee4;--err:#a3261f;--warn:#fff1cf;--warnline:#c9931c;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#101713;--card:#18211c;--ink:#eaf1ec;--soft:#a5b5ab;--line:#33423a;--accent:#7fcfa6;--accentink:#0d1a13;--pick:#22342a;--err:#ff9d94;--warn:#33290f;--warnline:#c4972a;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Segoe UI",sans-serif}
+.wrap{max-width:1180px;margin:auto;padding:0 20px}
+header{padding-top:30px;padding-bottom:20px}
+.name{font-weight:650;color:var(--accent);margin:0 0 12px}
+h1,h2,h3{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-weight:600;letter-spacing:-.01em;margin:0}
+h1{font-size:clamp(1.9rem,4.6vw,2.8rem);line-height:1.1;text-wrap:balance}h2{font-size:1.5rem;line-height:1.2}h3{font-size:1.12rem;margin-bottom:6px}
+p{margin:0 0 10px;max-width:68ch}.soft{color:var(--soft)}.small{font-size:14px}
+header p.soft{margin-top:10px}
+button{font:inherit;font-weight:600;border:1px solid var(--soft);background:transparent;color:var(--ink);border-radius:7px;padding:8px 14px;cursor:pointer}
+button.main{background:var(--accent);border-color:var(--accent);color:var(--accentink)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+input,textarea,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--soft);border-radius:7px;padding:8px 10px;width:100%}
+textarea{resize:vertical;min-height:4.6em}
+label{font-weight:600;display:block;margin-bottom:4px}.hint{font-weight:400;color:var(--soft);font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.tools{display:grid;grid-template-columns:minmax(0,1fr) 210px auto;gap:10px;margin-bottom:12px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}.tabs button{padding:6px 12px;border-color:var(--line);font-weight:500}.tabs button[aria-pressed=true]{background:var(--pick);border-color:var(--accent);font-weight:650}
+.tabs b{font-variant-numeric:tabular-nums;margin-left:4px}
+.cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:22px;align-items:start}
+.list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.list button{all:unset;box-sizing:border-box;display:block;width:100%;padding:12px 12px;border-bottom:1px solid var(--line);cursor:pointer}
+.list button:hover{background:var(--card)}.list button[aria-current=true]{background:var(--pick)}.list button:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+.list strong{display:block;font-weight:600}.list .meta{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--soft)}
+.st{white-space:nowrap;color:var(--ink);font-size:14px}.st i{font-style:normal;display:inline-block;width:1.25em;font-weight:700}
+.pane{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:14px 0 20px;font-size:15px}.facts dt{color:var(--soft)}.facts dd{margin:0;overflow-wrap:anywhere}
+.text{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 18px;padding-left:14px;border-left:2px solid var(--line)}.text.final{border-color:var(--accent)}
+.sec{border-top:1px solid var(--line);padding-top:18px;margin-top:20px}
+.field{margin-bottom:14px}.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.pickrow{border:0;padding:0;margin:0 0 14px}.pickrow legend{font-weight:600;padding:0;margin-bottom:4px}.pickrow label{display:inline-flex;gap:7px;align-items:center;font-weight:500;margin-right:18px}.pickrow input{width:auto;accent-color:var(--accent)}
+.err{color:var(--err);font-weight:600;margin:0 0 10px}.err:empty{display:none}
+.trail{list-style:none;margin:0;padding:0}.trail li{padding:9px 0;border-bottom:1px solid var(--line)}.trail li:last-child{border:0}.trail code{display:block;font-size:12px;color:var(--soft)}.trail p{margin:2px 0 0}
+.note{border:1px solid var(--warnline);background:var(--warn);border-radius:10px;padding:12px 16px;margin-bottom:16px}
+footer{border-top:1px solid var(--line);margin-top:34px;padding:20px 0 50px;color:var(--soft);font-size:14px}footer .row{margin-bottom:12px}
+[hidden]{display:none!important}
+#back{display:none;margin-bottom:14px}
+@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}.tools{grid-template-columns:1fr 1fr}.tools>:first-child{grid-column:1/-1}.open .side{display:none}.cols:not(.open) .pane{display:none}#back{display:inline-block}.pane{padding:18px}}
+@media(max-width:480px){.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <p class="name">Finance Agent Logbook</p>
+  <h1 id="headline"></h1>
+  <p class="soft" id="sub"></p>
+</header>
+<main>
+  <p class="note" id="alert" role="alert" hidden></p>
+  <div class="tools">
+    <input id="q" type="search" placeholder="Search tasks, prompts, outputs, people" aria-label="Search the log">
+    <select id="model" aria-label="Filter by model"></select>
+    <button id="new" class="main">Log a run</button>
+  </div>
+  <div class="tabs" id="tabs" role="group" aria-label="Filter by decision"></div>
+  <div class="cols" id="cols">
+    <div class="side"><ul class="list" id="list"></ul><p class="soft" id="none" hidden>No runs match. Clear the search or pick another filter.</p></div>
+    <section class="pane" id="pane" tabindex="-1" aria-label="Run"><button id="back">Back to list</button><div id="view"></div></section>
+  </div>
+</main>
+<footer>
+  <div class="row"><button id="xruns">Export runs shown</button><button id="xtrail">Export full audit trail</button><button id="reset">Start over with sample data</button><button id="wipe">Clear everything</button></div>
+  <p id="chain"></p>
+  <p>The sample runs, people and numbers are made up. The log is saved in this browser only, without encryption, so don’t put confidential data in it.</p>
+</footer>
+</div>
+<script>
+"use strict";
+const KEY="finance-agent-logbook";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const STATUS={waiting:["○","Waiting for review"],approved:["✓","Approved"],edited:["✎","Approved with edits"],rejected:["✕","Rejected"]};
+const EVENT={logged:"Logged",approved:"Approved",edited:"Approved with edits",rejected:"Rejected",reopened:"Reopened"};
+const same=(a,b)=>a.trim().replace(/\s+/g," ").toLowerCase()===b.trim().replace(/\s+/g," ").toLowerCase();
+const when=iso=>new Date(iso).toLocaleString("en-US",{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"});
+const mins=m=>{const a=Math.abs(m),h=Math.floor(a/60),r=a%60;return(h?`${h} hr${r?` ${r} min`:""}`:`${r} min`)};
+
+/* SHA-256, written out so it also works when the file is opened straight from disk. */
+const K=[],H0=[];(()=>{for(let n=2;K.length<64;n++){let p=true;for(let d=2;d*d<=n;d++)if(n%d===0){p=false;break}
+  if(p){const f=x=>((x-Math.floor(x))*4294967296)|0;if(H0.length<8)H0.push(f(Math.sqrt(n)));K.push(f(Math.cbrt(n)))}}})();
+function sha256(str){
+  const m=new TextEncoder().encode(str),len=((m.length+8>>6)+1)*64,b=new Uint8Array(len),v=new DataView(b.buffer),w=new Int32Array(64),h=H0.slice(),r=(x,n)=>x>>>n|x<<32-n;
+  b.set(m);b[m.length]=128;v.setUint32(len-8,Math.floor(m.length/536870912));v.setUint32(len-4,m.length<<3>>>0);
+  for(let o=0;o<len;o+=64){for(let i=0;i<64;i++)w[i]=i<16?v.getInt32(o+i*4):(r(w[i-2],17)^r(w[i-2],19)^w[i-2]>>>10)+w[i-7]+(r(w[i-15],7)^r(w[i-15],18)^w[i-15]>>>3)+w[i-16];
+    let[a,c,d,e,f,g,j,k]=h;
+    for(let i=0;i<64;i++){const t=k+(r(f,6)^r(f,11)^r(f,25))+(f&g^~f&j)+K[i]+w[i]|0,u=(r(a,2)^r(a,13)^r(a,22))+(a&c^a&d^c&d)|0;k=j;j=g;g=f;f=e+t|0;e=d;d=c;c=a;a=t+u|0}
+    [a,c,d,e,f,g,j,k].forEach((x,i)=>h[i]=h[i]+x|0)}
+  return h.map(x=>(x>>>0).toString(16).padStart(8,"0")).join("")}
+
+/* ---------- the trail: every change is a new event, nothing is overwritten ---------- */
+const seal=e=>sha256(JSON.stringify([e.n,e.run,e.type,e.at,e.by,e.data,e.prev]));
+function add(events,run,type,by,data,at=new Date().toISOString()){const last=events[events.length-1],e={n:events.length+1,run,type,at,by,data,prev:last?last.hash:""};e.hash=seal(e);events.push(e);return e}
+function firstBreak(events){for(let i=0;i<events.length;i++){const e=events[i];if(e.n!==i+1||e.prev!==(i?events[i-1].hash:"")||e.hash!==seal(e))return i+1}return 0}
+function build(events){const runs=new Map();
+  for(const e of events){
+    if(e.type==="logged"){runs.set(e.run,{id:e.run,...e.data,by:e.by,at:e.at,status:"waiting",final:"",reviewer:"",reason:"",decided:"",trail:[e]});continue}
+    const r=runs.get(e.run);if(!r||!EVENT[e.type])throw Error("Unreadable event");r.trail.push(e);
+    if(e.type==="reopened")Object.assign(r,{status:"waiting",final:"",reviewer:"",reason:"",decided:""});
+    else Object.assign(r,{status:e.type,final:e.type==="approved"?r.output:e.type==="edited"?e.data.final:"",reviewer:e.by,reason:e.data.reason||"",decided:e.at})}
+  return[...runs.values()].reverse()}
+/* A rejected run saves nothing: the work is still to do, and the time spent on the AI is lost. */
+const saved=r=>r.status==="waiting"||r.aiMin===null||(r.status!=="rejected"&&r.manualMin===null)?null:r.status==="rejected"?-r.aiMin:r.manualMin-r.aiMin;
+
+function sample(){const ev=[],A="Sam Lee",B="Jordan Diaz",C="Morgan Ellis",a="Sample model A",b="Sample model B";
+  const log=(id,at,by,task,model,prompt,inputs,output,manualMin,aiMin)=>add(ev,id,"logged",by,{task,model,prompt,inputs,output,manualMin,aiMin},at);
+  log("RUN-001","2026-12-02T14:05:00Z",A,"Overtime variance comment",a,"Write one sentence explaining the overtime variance for November.","Budget $120,000. Actual $158,000.","Overtime was $38,000 (31.7%) over budget because of seasonal demand.",15,6);
+  add(ev,"RUN-001","edited",B,{final:"Overtime was $38,000 (31.7%) over budget because extra shifts covered nine open roles.",reason:"The numbers are right. The reason was made up. I got the real one from the operations lead."},"2026-12-02T15:20:00Z");
+  log("RUN-002","2026-12-03T13:30:00Z",A,"Sort new vendors into expense categories",b,"Match each vendor to one category from the list. Flag any you are not sure about.","40 made-up vendor names and 12 categories.","38 vendors matched. 2 flagged as unclear: Northside LLC and JT Group.",60,20);
+  add(ev,"RUN-002","approved",B,{reason:""},"2026-12-03T14:10:00Z");
+  add(ev,"RUN-002","reopened",B,{reason:"Harbor Print was put under Rent."},"2026-12-04T10:00:00Z");
+  add(ev,"RUN-002","edited",B,{final:"38 vendors matched. 2 flagged as unclear: Northside LLC and JT Group. Harbor Print moved from Rent to Office supplies.",reason:"Fixed one wrong category and checked the other 37."},"2026-12-04T10:25:00Z");
+  log("RUN-003","2026-12-07T16:00:00Z",C,"First-quarter cloud hosting forecast",a,"Forecast first-quarter hosting cost from the last six months.","Monthly cost in thousands: 230, 234, 239, 245, 251, 258.","First-quarter hosting cost should be about $846,000.",45,25);
+  add(ev,"RUN-003","rejected",B,{reason:"It didn’t show the growth rate it used, so I can’t rebuild the number."},"2026-12-07T17:15:00Z");
+  log("RUN-004","2026-12-09T15:10:00Z",C,"Summary of the travel policy",b,"Summarize this policy in three points for budget owners.","Two-page made-up travel policy.","1. Book at least 14 days ahead.\n2. Trips over $2,000 need approval first.\n3. Send receipts within 10 days.",30,10);
+  add(ev,"RUN-004","approved",A,{reason:"Checked each point against the policy."},"2026-12-09T15:40:00Z");
+  log("RUN-005","2026-12-10T14:45:00Z",A,"SQL for November spend by department",a,"Write a query for November 2026 spend by department.","Table ledger with columns department, period, amount.","SELECT department, SUM(amount) AS spend\nFROM ledger\nGROUP BY department;",20,8);
+  add(ev,"RUN-005","edited",C,{final:"SELECT department, SUM(amount) AS spend\nFROM ledger\nWHERE period = '2026-11'\nGROUP BY department;",reason:"It left out the month, so it added up every period."},"2026-12-10T15:05:00Z");
+  log("RUN-006","2026-12-14T13:20:00Z",C,"Check for missing accruals",b,"Compare recurring invoices with this month’s accruals and list any gaps.","18 recurring invoices and 18 accrual lines.","No missing accruals found.",40,15);
+  add(ev,"RUN-006","rejected",B,{reason:"Two recurring invoices were not in the input, so the check was not complete."},"2026-12-14T14:30:00Z");
+  log("RUN-007","2026-12-16T18:00:00Z",A,"Reminder email to budget owners",a,"Write a short reminder that budget updates are due Friday.","Due date: December 18, 2026.","Hi all, a quick reminder that your budget updates are due this Friday, December 18. Please reply if you need more time.",10,4);
+  add(ev,"RUN-007","approved",C,{reason:""},"2026-12-16T18:12:00Z");
+  log("RUN-008","2026-12-21T14:15:00Z",A,"Services revenue comment",b,"Write one sentence on the services revenue variance. Use only what is in the input.","Budget $860,000. Actual $921,000. Note: extra onboarding projects were billed.","Services revenue was $61,000 (7.1%) over budget because extra onboarding projects were billed.",15,5);
+  log("RUN-009","2026-12-22T15:40:00Z",C,"Duplicate invoice check",a,"Find invoices that may be duplicates and say why.","120 made-up invoices.","Invoices 1042 and 1057 may be duplicates. They have the same vendor, date and amount ($4,250).",35,10);
+  return ev}
+
+/* ---------- storage ---------- */
+const S={events:[],runs:[],q:"",model:"",tab:"all",pick:null,view:"run"};
+let saveErr="",bad="";
+function read(){let raw;try{raw=localStorage.getItem(KEY)}catch{saveErr="This browser is blocking storage, so the log will be lost when you close the page.";return null}
+  if(raw===null)return null;
+  try{const ev=JSON.parse(raw);if(!Array.isArray(ev))throw 0;build(ev);return ev}
+  catch{bad="The saved log couldn’t be read, so you’re seeing sample data. The damaged log is kept and won’t be replaced until you log or review something.";return null}}
+function write(){try{if(bad){const old=localStorage.getItem(KEY);if(old!==null)localStorage.setItem(KEY+"-damaged-"+Date.now(),old);bad=""}
+    localStorage.setItem(KEY,JSON.stringify(S.events));saveErr=""}catch{saveErr="This change couldn’t be saved. Export the log before you close the page."}}
+function set(ev){S.events=ev;S.runs=build(ev)}
+function sync(){if(bad||saveErr)return;const ev=read();if(ev)set(ev)}
+
+/* ---------- drawing ---------- */
+const badge=s=>`<span class="st"><i aria-hidden="true">${STATUS[s][0]}</i>${STATUS[s][1]}</span>`;
+function shown(tab=S.tab){const q=S.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  return S.runs.filter(r=>(tab==="all"||r.status===tab)&&(!S.model||r.model===S.model)&&(!q.length||(t=>q.every(w=>t.includes(w)))([r.id,r.task,r.model,r.prompt,r.inputs,r.output,r.final,r.by,r.reviewer,r.reason].join(" ").toLowerCase())))}
+function drawTop(){
+  const wait=S.runs.filter(r=>r.status==="waiting").length,done=S.runs.length-wait,untouched=S.runs.filter(r=>r.status==="approved").length,times=S.runs.map(saved).filter(x=>x!==null),net=times.reduce((a,b)=>a+b,0);
+  $("headline").textContent=!S.runs.length?"The log is empty.":wait?`${wait} AI ${wait===1?"run is":"runs are"} waiting for review.`:"Every AI run has been reviewed.";
+  $("sub").textContent=done?`${untouched} of ${done} reviewed runs ${untouched===1?"was":"were"} approved with no changes.${times.length?` Estimated time ${net<0?"lost":"saved"}: ${mins(net)}, after counting time lost on rejected runs.`:""}`:S.runs.length?"Nothing has been reviewed yet.":"Log your first run to start the trail.";
+  const models=[...new Set(S.runs.map(r=>r.model))].sort();if(S.model&&!models.includes(S.model))S.model="";
+  $("model").innerHTML=`<option value="">All models</option>`+models.map(m=>`<option${m===S.model?" selected":""}>${esc(m)}</option>`).join("");
+  const brk=firstBreak(S.events),msgs=[];
+  if(brk)msgs.push(`The audit trail doesn’t match from event ${brk}. Something was changed outside this app.`);
+  if(bad)msgs.push(bad);if(saveErr)msgs.push(saveErr);
+  $("alert").hidden=!msgs.length;$("alert").textContent=msgs.join(" ");
+  $("chain").textContent=brk?`Audit trail: broken at event ${brk} of ${S.events.length}.`:S.events.length?`Audit trail: ${S.events.length} events, all matching.`:"Audit trail: no events yet.";
+}
+function drawList(){
+  $("tabs").innerHTML=["all",...Object.keys(STATUS)].map(k=>`<button data-tab="${k}" aria-pressed="${S.tab===k}">${k==="all"?"All":STATUS[k][1]}<b>${shown(k).length}</b></button>`).join("");
+  const l=shown();$("list").innerHTML=l.map(r=>`<li><button data-run="${esc(r.id)}" aria-current="${S.view==="run"&&S.pick===r.id}"><strong>${esc(r.task)}</strong><span class="meta"><span>${esc(r.id)}, ${esc(r.by)}</span>${badge(r.status)}</span></button></li>`).join("");
+  $("none").hidden=!!l.length||!S.runs.length;$("xruns").disabled=!l.length;$("xtrail").disabled=!S.events.length}
+function drawRun(){
+  const r=S.runs.find(r=>r.id===S.pick);
+  if(!r){$("view").innerHTML=`<p class="soft">Pick a run to see what the AI was asked, what it gave back and who checked it.</p>`;return}
+  const s=saved(r),t=s===null?(r.status==="waiting"?"Counted after review":"Not enough detail"):`${mins(s)} ${s<0?"lost":"saved"}`;
+  $("view").innerHTML=`<h2>${esc(r.task)}</h2>
+  <dl class="facts"><dt>Decision</dt><dd>${badge(r.status)}${r.reviewer?` by ${esc(r.reviewer)}`:""}</dd><dt>Run</dt><dd>${esc(r.id)}, ${when(r.at)}</dd><dt>Prepared by</dt><dd>${esc(r.by)}</dd><dt>Model</dt><dd>${esc(r.model)}</dd><dt>Time</dt><dd>${t}${r.manualMin!==null&&r.aiMin!==null?` <span class="soft">(${r.manualMin} min by hand, ${r.aiMin} min with AI)</span>`:""}</dd></dl>
+  <h3>Prompt</h3><p class="text">${esc(r.prompt)}</p><h3>Inputs</h3><p class="text">${esc(r.inputs)}</p><h3>AI output</h3><p class="text">${esc(r.output)}</p>
+  ${r.status==="edited"?`<h3>Final version</h3><p class="text final">${esc(r.final)}</p>`:""}
+  ${r.status==="waiting"?review(r):`<form class="sec" id="reopen" novalidate><h3>Change the decision</h3><p class="soft small">Reopening adds to the trail. The first decision stays on record.</p><div class="two"><div class="field"><label for="ro-by">Your name</label><input id="ro-by" maxlength="80"></div><div class="field"><label for="ro-why">Reason</label><input id="ro-why" maxlength="500"></div></div><p class="err" role="alert"></p><button>Reopen for review</button></form>`}
+  <div class="sec"><h3>Audit trail</h3><ol class="trail">${r.trail.map(e=>`<li><strong>${EVENT[e.type]}</strong> by ${esc(e.by)} <span class="soft small">${when(e.at)}</span>${e.data.reason?`<p>${esc(e.data.reason)}</p>`:""}<code title="${esc(e.hash)}">Event ${e.n}, seal ${esc(String(e.hash).slice(0,12))}</code></li>`).join("")}</ol></div>`}
+const review=r=>`<form class="sec" id="review" novalidate><h3>Review this run</h3>
+  <fieldset class="pickrow"><legend>Decision</legend>${[["approved","Approve"],["edited","Approve with edits"],["rejected","Reject"]].map(([v,l])=>`<label><input type="radio" name="d" value="${v}">${l}</label>`).join("")}</fieldset>
+  <div class="field" id="finalbox" hidden><label for="rv-final">Final version</label><textarea id="rv-final" rows="5">${esc(r.output)}</textarea></div>
+  <div class="field"><label for="rv-by">Reviewer <span class="hint">Can’t be ${esc(r.by)}, who prepared this run</span></label><input id="rv-by" maxlength="80"></div>
+  <div class="field"><label for="rv-why">Reason <span class="hint" id="whyhint">Optional if you approve with no changes</span></label><textarea id="rv-why" rows="2" maxlength="2000"></textarea></div>
+  <p class="err" role="alert"></p><button class="main">Save decision</button></form>`;
+function drawNew(){$("view").innerHTML=`<form id="log" novalidate><h2 style="margin-bottom:6px">Log a run</h2><p class="soft">Copy in what you asked and what came back, word for word. You can’t edit a run after you log it.</p>
+  <div class="field"><label for="n-task">Task</label><input id="n-task" maxlength="160"></div>
+  <div class="two"><div class="field"><label for="n-by">Prepared by</label><input id="n-by" maxlength="80"></div><div class="field"><label for="n-model">Model</label><input id="n-model" maxlength="80"></div></div>
+  <div class="field"><label for="n-prompt">Prompt</label><textarea id="n-prompt" rows="3"></textarea></div>
+  <div class="field"><label for="n-inputs">Inputs <span class="hint">What data did it see? Don’t include confidential data</span></label><textarea id="n-inputs" rows="2"></textarea></div>
+  <div class="field"><label for="n-output">AI output</label><textarea id="n-output" rows="4"></textarea></div>
+  <div class="two"><div class="field"><label for="n-man">Minutes by hand <span class="hint">Optional estimate</span></label><input id="n-man" type="number" min="0" step="1"></div><div class="field"><label for="n-ai">Minutes with AI <span class="hint">Optional, include checking</span></label><input id="n-ai" type="number" min="0" step="1"></div></div>
+  <p class="err" role="alert"></p><div class="row"><button class="main">Log run</button><button type="button" data-cancel>Cancel</button></div></form>`}
+function drawView(){S.view==="new"?drawNew():drawRun()}
+function draw(){drawTop();drawList();drawView()}
+function open(id,focus){S.view="run";S.pick=id;$("cols").classList.add("open");drawList();drawRun();if(focus)$("pane").focus({preventScroll:innerWidth>820})}
+
+/* ---------- actions ---------- */
+const fail=(f,msg,id)=>{f.querySelector(".err").textContent=msg;id&&$(id).focus()};
+document.addEventListener("submit",e=>{e.preventDefault();const f=e.target,v=id=>$(id).value.trim();
+  if(f.id==="log"){
+    for(const[id,n]of[["n-task","a task"],["n-by","who prepared it"],["n-model","the model"],["n-prompt","the prompt"],["n-inputs","the inputs"],["n-output","the AI output"]])if(!v(id))return fail(f,`Add ${n}.`,id);
+    const num=id=>{const x=$(id);if(x.validity.badInput)return NaN;return x.value===""?null:Number(x.value)},m=num("n-man"),a=num("n-ai");
+    for(const[id,x]of[["n-man",m],["n-ai",a]])if(x!==null&&!(Number.isInteger(x)&&x>=0&&x<=100000))return fail(f,"Use whole minutes, 0 or more.",id);
+    const data={task:v("n-task"),model:v("n-model"),prompt:$("n-prompt").value.trim(),inputs:v("n-inputs"),output:v("n-output"),manualMin:m,aiMin:a},by=v("n-by");
+    sync();const id="RUN-"+String(1+Math.max(0,...S.runs.map(r=>+String(r.id).slice(4)||0))).padStart(3,"0");
+    add(S.events,id,"logged",by,data);commit(id)}
+  if(f.id==="review"){
+    const d=f.querySelector("[name=d]:checked"),by=v("rv-by"),why=v("rv-why"),fin=v("rv-final"),id=S.pick;
+    if(!d)return fail(f,"Pick a decision.");
+    if(!by)return fail(f,"Add the reviewer’s name.","rv-by");
+    sync();const r=S.runs.find(r=>r.id===id);
+    if(!r||r.status!=="waiting")return fail(f,"This run was already reviewed in another tab. Reload the page to see it.");
+    if(same(by,r.by))return fail(f,`${r.by} prepared this run, so someone else has to review it.`,"rv-by");
+    if(d.value==="edited"&&(!fin||fin===r.output.trim()))return fail(f,fin?"The final version is the same as the AI output. Change it, or choose Approve.":"Add the final version.","rv-final");
+    if(d.value!=="approved"&&!why)return fail(f,"Say what was wrong, so the next person can learn from it.","rv-why");
+    add(S.events,id,d.value,by,d.value==="edited"?{final:fin,reason:why}:{reason:why});commit(id)}
+  if(f.id==="reopen"){
+    const by=v("ro-by"),why=v("ro-why"),id=S.pick;if(!by)return fail(f,"Add your name.","ro-by");if(!why)return fail(f,"Add a reason.","ro-why");
+    sync();const r=S.runs.find(r=>r.id===id);if(!r||r.status==="waiting")return fail(f,"This run is already open in another tab. Reload the page to see it.");
+    add(S.events,id,"reopened",by,{reason:why});commit(id)}});
+function commit(id){set(S.events);write();if(!shown().some(r=>r.id===id)){S.q="";$("q").value="";S.model="";S.tab="all"}drawTop();open(id,true)}
+document.addEventListener("change",e=>{if(e.target.name==="d"){$("finalbox").hidden=e.target.value!=="edited";$("whyhint").textContent=e.target.value==="approved"?"Optional":"Required"}});
+document.addEventListener("click",e=>{const t=e.target.closest("[data-tab],[data-run],[data-cancel]");if(!t)return;
+  if(t.dataset.tab){S.tab=t.dataset.tab;drawList();document.querySelector(`[data-tab="${S.tab}"]`).focus()}
+  else if(t.dataset.run){if(leave())open(t.dataset.run,true)}
+  else if(leave())back()});
+const dirty=()=>[...$("view").querySelectorAll("input:not([type=radio]),textarea")].some(x=>x.value!==x.defaultValue);
+const leave=()=>!dirty()||confirm("Leave without saving what you typed?");
+function back(){S.view="run";$("cols").classList.remove("open");drawList();drawRun()}
+$("back").onclick=()=>{if(leave())back()};
+$("new").onclick=()=>{if(!leave())return;S.view="new";$("cols").classList.add("open");drawList();drawNew();$("n-task").focus()};
+$("q").oninput=e=>{S.q=e.target.value;drawList()};$("model").onchange=e=>{S.model=e.target.value;drawList()};
+const restart=(ev,msg)=>{if(!confirm(msg))return;set(ev);Object.assign(S,{q:"",model:"",tab:"all",view:"run",pick:S.runs[0]?S.runs[0].id:null});$("q").value="";write();$("cols").classList.remove("open");draw()};
+$("reset").onclick=()=>restart(sample(),"This deletes the current log and loads the sample runs. It can’t be undone. Continue?");
+$("wipe").onclick=()=>restart([],"This deletes every run and the audit trail. It can’t be undone. Continue?");
+addEventListener("storage",e=>{if(e.key!==KEY&&e.key!==null)return;const ev=read();set(ev||[]);drawTop();drawList();if(!dirty())drawView()});
+
+/* ---------- export ---------- */
+// Text starting with = + - @ could run as a formula in Excel, so it gets a leading apostrophe.
+const cell=s=>{if(typeof s==="number")return String(s);s=s===null||s===undefined?"":String(s);if(/^\s*[=+\-@]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'};
+const table=(head,rows)=>"\uFEFF"+[head,...rows].map(r=>r.map(cell).join(",")).join("\r\n");
+const runsCsv=()=>table(["Run","Logged at (UTC)","Task","Prepared by","Model","Prompt","Inputs","AI output","Decision","Final version","Reviewer","Reason","Decided at (UTC)","Minutes by hand","Minutes with AI","Estimated minutes saved"],shown().map(r=>[r.id,r.at,r.task,r.by,r.model,r.prompt,r.inputs,r.output,STATUS[r.status][1],r.final,r.reviewer,r.reason,r.decided,r.manualMin,r.aiMin,saved(r)]));
+const trailCsv=()=>table(["Event","Run","What happened","By","At (UTC)","Details","Previous seal","Seal"],S.events.map(e=>[e.n,e.run,EVENT[e.type],e.by,e.at,JSON.stringify(e.data),e.prev,e.hash]));
+function save(name,text){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"text/csv"}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+$("xruns").onclick=()=>save("ai-runs.csv",runsCsv());$("xtrail").onclick=()=>save("ai-audit-trail.csv",trailCsv());
+
+set(read()||sample());S.pick=(S.runs.find(r=>r.id==="RUN-001")||S.runs[0]||{}).id||null;draw();
+</script>
+</body>
+</html>
